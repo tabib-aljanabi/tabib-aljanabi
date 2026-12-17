@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>لوحة إدارة طبيب الجنابي</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#f5f0e5;font-family:Tahoma,Arial,sans-serif;line-height:1.8}
+header{background:#17130b;border-bottom:1px solid #a98539;padding:18px;text-align:center}
+header h1{color:#dfb957;margin:0;font-size:25px}
+header p{margin:3px;color:#bbb}
+main{max-width:850px;margin:25px auto;padding:15px}
+.panel{background:#151515;border:1px solid #725a2a;border-radius:12px;padding:20px;margin-bottom:18px}
+h2{color:#dfb957;font-size:21px;margin-top:0}
+label{display:block;margin:12px 0 5px}
+input,textarea{width:100%;padding:12px;border:1px solid #77602e;border-radius:7px;background:#090909;color:white;font:inherit}
+button{border:0;border-radius:7px;padding:11px 18px;font:inherit;font-weight:bold;cursor:pointer;margin:5px 3px}
+.primary{background:#c49a43;color:#090909}
+.secondary{background:#333;color:white}
+.danger{background:#8d2828;color:white}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{padding:10px;border-radius:7px;background:#242014;color:#e7c779;margin:12px 0}
+.product{border:1px solid #514322;border-radius:8px;padding:13px;margin:10px 0;background:#101010}
+.product strong{color:#e5c273}
+.hidden{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<header>
+<h1>طبيب الجنابي</h1>
+<p>لوحة إدارة المتجر – سمير الزوقري</p>
+</header>
+
+<main>
+<section class="panel" id="login-panel">
+<h2>تسجيل دخول الإدارة</h2>
+<p>هذه الصفحة مخصصة لإدارة منتجات المتجر.</p>
+<label for="password">كلمة مرور الإدارة</label>
+<input id="password" type="password" placeholder="أدخل كلمة المرور">
+<button class="primary" id="login-btn">تسجيل الدخول</button>
+<div id="login-status" class="status">سجّل الدخول للمتابعة.</div>
+</section>
+
+<section class="panel hidden" id="dashboard">
+<h2>إدارة المنتجات</h2>
+<div id="status" class="status">جاري تحميل المنتجات...</div>
+
+<form id="product-form">
+<input type="hidden" id="product-id">
+<label for="name">اسم المنتج *</label>
+<input id="name" required placeholder="مثال: جنبية مصوعي">
+<label for="code">رقم الصنف</label>
+<input id="code" placeholder="رقم الصنف">
+<label for="price">السعر</label>
+<input id="price" placeholder="السعر أو عند الاستفسار">
+<label for="image">رابط صورة المنتج</label>
+<input id="image" type="url" placeholder="رابط الصورة إن وجد">
+<label for="description">وصف المنتج</label>
+<textarea id="description" rows="3" placeholder="اكتب وصف المنتج"></textarea>
+<button class="primary" type="submit" id="save-btn">حفظ المنتج</button>
+<button class="secondary" type="button" id="cancel-btn">إلغاء التعديل</button>
+</form>
+
+<hr style="border-color:#514322;margin:22px 0">
+<h2>المنتجات المسجلة</h2>
+<div id="products-list"></div>
+<button class="secondary" id="refresh-btn">تحديث القائمة</button>
+<button class="danger" id="logout-btn">تسجيل الخروج</button>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+
+async function request(url,options={}){
+  const response=await fetch(url,{
+    ...options,
+    credentials:'same-origin',
+    headers:{
+      'Content-Type':'application/json',
+      ...(options.headers||{})
+    }
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'تعذر تنفيذ الطلب');
+  return data;
+}
+
+function showStatus(message){
+  $('status').textContent=message;
+}
+
+function clearForm(){
+  $('product-form').reset();
+  $('product-id').value='';
+  $('save-btn').textContent='حفظ المنتج';
+}
+
+function renderProducts(products){
+  const list=$('products-list');
+  list.replaceChildren();
+
+  if(!products.length){
+    list.textContent='لا توجد منتجات مسجلة حتى الآن.';
+    return;
+  }
+
+  products.forEach(product=>{
+    const card=document.createElement('div');
+    card.className='product';
+
+    const title=document.createElement('strong');
+    title.textContent=product.name||'منتج';
+
+    const details=document.createElement('p');
+    details.textContent='الصنف: '+(product.code||'—')+
+      ' | السعر: '+(product.price||'عند الاستفسار');
+
+    const actions=document.createElement('div');
+    actions.className='actions';
+
+    const edit=document.createElement('button');
+    edit.className='primary';
+    edit.textContent='تعديل';
+    edit.addEventListener('click',()=>{
+      $('product-id').value=product.id;
+      $('name').value=product.name||'';
+      $('code').value=product.code||'';
+      $('price').value=product.price||'';
+      $('image').value=product.image_url||'';
+      $('description').value=product.description||'';
+      $('save-btn').textContent='حفظ التعديلات';
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+
+    const remove=document.createElement('button');
+    remove.className='danger';
+    remove.textContent='حذف';
+    remove.addEventListener('click',async()=>{
+      if(!confirm('هل تريد حذف هذا المنتج؟'))return;
+      try{
+        await request('/api/admin/products/'+product.id,{method:'DELETE'});
+        showStatus('تم حذف المنتج.');
+        await loadProducts();
+      }catch(error){showStatus(error.message);}
+    });
+
+    actions.append(edit,remove);
+    card.append(title,details,actions);
+    list.append(card);
+  });
+}
+
+async function loadProducts(){
+  try{
+    const data=await request('/api/products');
+    renderProducts(Array.isArray(data)?data:(data.products||[]));
+    showStatus('تم تحديث قائمة المنتجات.');
+  }catch(error){
+    showStatus(error.message);
+  }
+}
+
+$('login-btn').addEventListener('click',async()=>{
+  const password=$('password').value;
+  if(!password){
+    $('login-status').textContent='أدخل كلمة المرور أولاً.';
+    return;
+  }
+  try{
+    await request('/api/login',{
+      method:'POST',
+      body:JSON.stringify({password})
+    });
+    $('login-panel').classList.add('hidden');
+    $('dashboard').classList.remove('hidden');
+    await loadProducts();
+  }catch(error){
+    $('login-status').textContent=error.message;
+  }
+});
+
+$('product-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const id=$('product-id').value;
+  const product={
+    name:$('name').value.trim(),
+    code:$('code').value.trim(),
+    price:$('price').value.trim(),
+    image_url:$('image').value.trim(),
+    description:$('description').value.trim()
+  };
+
+  try{
+    await request(id?'/api/admin/products/'+id:'/api/admin/products',{
+      method:id?'PUT':'POST',
+      body:JSON.stringify(product)
+    });
+    clearForm();
+    showStatus('تم حفظ المنتج بنجاح.');
+    await loadProducts();
+  }catch(error){
+    showStatus(error.message);
+  }
+});
+
+$('cancel-btn').addEventListener('click',clearForm);
+$('refresh-btn').addEventListener('click',loadProducts);
+
+$('logout-btn').addEventListener('click',async()=>{
+  try{await request('/api/logout',{method:'POST'});}catch(error){}
+  $('dashboard').classList.add('hidden');
+  $('login-panel').classList.remove('hidden');
+  $('password').value='';
+  $('login-status').textContent='تم تسجيل الخروج.';
+});
+</script>
+</body>
+</html>
