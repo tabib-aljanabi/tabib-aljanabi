@@ -97,9 +97,27 @@
           const message=encodeURIComponent('أرغب بالاستفسار عن '+name+(code?' رقم '+code:''));
           const card=document.createElement('article');
           card.className='product';
-          const symbol=document.createElement('div');
-          symbol.className='symbol';
-          symbol.textContent='✦';
+  
+          const card=document.createElement('article');
+          card.className='product';
+
+          if(product.image_url){
+            const image=document.createElement('img');
+            image.src=product.image_url;
+            image.alt=name;
+            image.loading='lazy';
+            image.style.width='100%';
+            image.style.maxHeight='220px';
+            image.style.objectFit='contain';
+            image.style.borderRadius='8px';
+            card.appendChild(image);
+          }else{
+            const symbol=document.createElement('div');
+            symbol.className='symbol';
+            symbol.textContent='✦';
+            card.appendChild(symbol);
+          }
+
           const heading=document.createElement('h3');
           heading.textContent=name+(code?' – '+code:'');
           const priceText=document.createElement('p');
@@ -108,7 +126,8 @@
           const link=document.createElement('a');
           link.href='https://wa.me/967772172070?text='+message;
           link.textContent='استفسار وشراء';
-          card.append(symbol,heading,priceText,link);
+          card.append(heading,priceText,link);
+
           list.appendChild(card);
         });
       }catch(error){console.log('عرض المنتجات الافتراضية');}
