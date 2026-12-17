@@ -1,0 +1,18 @@
+
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tabib-aljanabi",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tabib-aljanabi-db",
+      "database_id": "d67f25f7-4a77-4f6a-89b5-a64a7c476f92"
+    }
+  ]
+}
